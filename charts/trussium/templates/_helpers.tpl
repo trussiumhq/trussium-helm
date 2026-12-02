@@ -43,3 +43,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "trussium.image" -}}
 {{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) }}
 {{- end }}
+
+{{- define "trussium.mcpSandbox.fullname" -}}
+{{- printf "%s-mcp-sandbox" (include "trussium.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "trussium.mcpSandbox.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "trussium.name" . }}-mcp-sandbox
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "trussium.mcpSandbox.labels" -}}
+helm.sh/chart: {{ include "trussium.chart" . }}
+{{ include "trussium.mcpSandbox.selectorLabels" . }}
+app.kubernetes.io/version: {{ .Values.mcpSandbox.image.tag | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+app.kubernetes.io/component: mcp-sandbox
+{{- end }}
+
+{{- define "trussium.mcpSandbox.image" -}}
+{{- printf "%s:%s" .Values.mcpSandbox.image.repository .Values.mcpSandbox.image.tag }}
+{{- end }}

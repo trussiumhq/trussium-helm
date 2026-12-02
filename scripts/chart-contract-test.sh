@@ -198,4 +198,9 @@ helm template trussium "$chart" --set deploymentStrategy.type=Recreate >"$defaul
 assert_equal "$(yq -r 'select(.kind == "Deployment") | .spec.strategy | tojson' "$default_render" | jq -c .)" \
     '{"type":"Recreate"}' "recreate deployment strategy"
 
+assert_not_contains "trussium-mcp-sandbox" "$default_render" "mcpSandbox disabled by default"
+helm template trussium "$chart" --set mcpSandbox.enabled=true --set mcpSandbox.screenshotMaxDim=1024 >"$custom_render"
+assert_contains "trussium-mcp-sandbox" "$custom_render" "mcpSandbox Deployment/Service/NetworkPolicy rendered"
+assert_contains "SCREENSHOT_MAX_DIM" "$custom_render" "mcpSandbox screenshotMaxDim env rendered"
+
 echo "Helm chart contract tests passed"

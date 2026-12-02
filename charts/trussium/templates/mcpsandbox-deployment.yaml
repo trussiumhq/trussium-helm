@@ -1,0 +1,77 @@
+{{- if .Values.mcpSandbox.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "trussium.mcpSandbox.fullname" . }}
+  labels:
+    {{- include "trussium.mcpSandbox.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.mcpSandbox.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "trussium.mcpSandbox.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "trussium.mcpSandbox.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp-sandbox
+          image: {{ include "trussium.mcpSandbox.image" . }}
+          imagePullPolicy: {{ .Values.mcpSandbox.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: WORKSPACE_ROOT
+              value: {{ .Values.mcpSandbox.workspaceRoot | quote }}
+            - name: MCP_SANDBOX_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mcpSandbox.secretName | quote }}
+                  key: {{ .Values.mcpSandbox.secretKey | quote }}
+            {{- if .Values.mcpSandbox.screenshotMaxDim }}
+            - name: SCREENSHOT_MAX_DIM
+              value: {{ .Values.mcpSandbox.screenshotMaxDim | quote }}
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.mcpSandbox.resources | nindent 12 }}
+          volumeMounts:
+            - name: workspace
+              mountPath: {{ .Values.mcpSandbox.workspaceRoot | quote }}
+      volumes:
+        - name: workspace
+          emptyDir: {}
+{{- end }}
