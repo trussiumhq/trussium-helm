@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.4.0 (2026-12-02)
+
+### Features
+
+- **chart**: Add optional mcpSandbox Deployment, Service, and NetworkPolicy
+  ([#103](https://github.com/trussiumhq/trussium-helm/pull/103),
+  [`c41b04a`](https://github.com/trussiumhq/trussium-helm/commit/c41b04aede48eb3e1502a1e6ef2d0d2192fe0bff))
+
+
 ## v1.3.3 (2026-12-02)
 
 ### Bug Fixes
