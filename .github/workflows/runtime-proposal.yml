@@ -42,10 +42,23 @@ jobs:
           scripts/helm-validate.sh
           scripts/chart-contract-test.sh
 
+      - name: Check PR token availability
+        id: pr-auth
+        env:
+          PAT_TOKEN: ${{ secrets.PAT }}
+        run: |
+          if [ -n "$PAT_TOKEN" ]; then
+            echo "has_pat=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pat=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping automated PR creation because secrets.PAT is not configured and organization settings restrict GITHUB_TOKEN from creating pull requests."
+          fi
+
       - name: Open compatibility proposal
+        if: steps.pr-auth.outputs.has_pat == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
-          token: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PAT }}
           branch: automation/runtime-compatibility
           delete-branch: true
           title: "feat: update runtime compatibility"
