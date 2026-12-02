@@ -180,3 +180,27 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 priorityClassName: ""
+
+mcpSandbox:
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: ghcr.io/trussiumhq/trussium-mcp-sandbox
+    pullPolicy: IfNotPresent
+    tag: v0.1.1
+  service:
+    type: ClusterIP
+    port: 8080
+  workspaceRoot: /workspace
+  screenshotMaxDim: ""
+  secretName: trussium-mcp-sandbox
+  secretKey: token
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1536Mi
+  networkPolicy:
+    enabled: true

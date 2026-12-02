@@ -382,3 +382,14 @@ inhibition, maintenance windows, access control, and retention. See the
 and the
 [reference rules](https://github.com/trussiumhq/trussium/blob/v1.22.0/deploy/observability/prometheus/rules/trussium-runtime-alerts.yaml)
 for the complete contract and runbooks.
+
+## Optional MCP Sandbox
+
+Set `mcpSandbox.enabled=true` to deploy `trussium-mcp-sandbox` (`Deployment`,
+`ClusterIP` `Service` on port `8080`, and `NetworkPolicy` allowing ingress only
+from Trussium runtime pods) alongside the runtime:
+
+- `mcpSandbox.image`: `ghcr.io/trussiumhq/trussium-mcp-sandbox:v0.1.1`
+- `mcpSandbox.secretName` / `mcpSandbox.secretKey`: pre-created Secret providing `MCP_SANDBOX_TOKEN` (default `trussium-mcp-sandbox` / `token`).
+- `mcpSandbox.screenshotMaxDim`: optional `SCREENSHOT_MAX_DIM` cap for downscaling high-DPI screenshots.
+- `mcpSandbox.networkPolicy.enabled`: restricts ingress to runtime pods and blocks private/metadata egress CIDRs (default `true`).
