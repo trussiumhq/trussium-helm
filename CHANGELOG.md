@@ -2,6 +2,37 @@
 
 <!-- version list -->
 
+## v1.3.3 (2026-12-02)
+
+### Bug Fixes
+
+- **ci**: Skip automated PR creation when PAT is unset
+  ([#101](https://github.com/trussiumhq/trussium-helm/pull/101),
+  [`d9cdb5f`](https://github.com/trussiumhq/trussium-helm/commit/d9cdb5fea8c530fdea4a9b9d0dc47fd2fc63132c))
+
+### Chores
+
+- **deps**: Bump certifi from 2026.7.22 to 2026.10.19
+  ([#97](https://github.com/trussiumhq/trussium-helm/pull/97),
+  [`b9642ee`](https://github.com/trussiumhq/trussium-helm/commit/b9642ee404acd54accdcc41f37c50ee47c32e89a))
+
+- **deps**: Bump gitpython from 3.1.59 to 3.2.1
+  ([#95](https://github.com/trussiumhq/trussium-helm/pull/95),
+  [`3117e21`](https://github.com/trussiumhq/trussium-helm/commit/3117e2174c34bd0c6d38169b4d2a2153076a0b55))
+
+- **deps**: Bump mikefarah/yq from 4.53.6 to 4.54.1
+  ([#94](https://github.com/trussiumhq/trussium-helm/pull/94),
+  [`0478778`](https://github.com/trussiumhq/trussium-helm/commit/0478778b14a06c8371705fbd719579bbfc884e18))
+
+- **deps**: Bump mikefarah/yq from 4.54.1 to 4.54.3
+  ([#99](https://github.com/trussiumhq/trussium-helm/pull/99),
+  [`8f860dd`](https://github.com/trussiumhq/trussium-helm/commit/8f860dde186557bdb63a9f8b0cd62c2573cf9c42))
+
+- **deps**: Bump urllib3 from 2.7.0 to 2.8.0
+  ([#96](https://github.com/trussiumhq/trussium-helm/pull/96),
+  [`64c114e`](https://github.com/trussiumhq/trussium-helm/commit/64c114e31066295c2c08f83db786c9b80177102a))
+
+
 ## v1.3.2 (2026-10-05)
 
 ### Bug Fixes
