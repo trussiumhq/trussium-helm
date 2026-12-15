@@ -129,11 +129,15 @@ provider configuration remains available when this integration is disabled.
 
 Use KServe or another serving controller to own model workloads and accelerator
 placement, and an inference gateway for ready-endpoint routing and optional CPU
-fallback. Kubernetes DRA supports portable device claims through DeviceClasses
-and ResourceClaims; device-plugin resources remain an option for clusters
-without DRA. Each serving system must document the driver, resource or claim,
-node selectors, tolerations, and topology required by its backend. See the
-[Kubernetes DRA documentation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/) and [Gateway API Inference Extension](https://github.com/kubernetes-sigs/gateway-api-inference-extension).
+fallback. DRA is stable starting with Kubernetes 1.35 and requires compatible
+device drivers and serving integrations; it is not available across this
+chart's entire Kubernetes 1.25+ support range. Device-plugin extended resources
+remain an option on clusters without DRA. Each serving system must document
+the driver, resource or claim, node selectors, tolerations, and topology
+required by its backend. The Trussium chart only configures the Runtime's
+provider URL; it does not schedule accelerators. See the [Kubernetes DRA
+documentation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
+and [Gateway API Inference Extension](https://github.com/kubernetes-sigs/gateway-api-inference-extension).
 
 ## Provider configuration
 
