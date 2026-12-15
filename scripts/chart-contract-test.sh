@@ -12,10 +12,11 @@ custom_render="$(mktemp)"
 service_monitor_render="$(mktemp)"
 network_policy_render="$(mktemp)"
 ingress_render="$(mktemp)"
+model_serving_render="$(mktemp)"
 error_output="$(mktemp)"
 
 cleanup() {
-    rm -f "$default_render" "$custom_render" "$service_monitor_render" "$network_policy_render" "$ingress_render" "$error_output"
+    rm -f "$default_render" "$custom_render" "$service_monitor_render" "$network_policy_render" "$ingress_render" "$model_serving_render" "$error_output"
 }
 trap cleanup EXIT INT TERM
 
@@ -77,6 +78,9 @@ helm template trussium "$chart" --namespace trussium-network \
 helm lint --strict "$chart" --values "$ingress_values"
 helm template trussium "$chart" --namespace trussium-ingress \
     --values "$ingress_values" >"$ingress_render"
+helm template trussium "$chart" --namespace trussium-serving \
+    --set modelServing.enabled=true \
+    --set-string modelServing.endpoint=http://vllm.inference.svc:8000/v1 >"$model_serving_render"
 
 assert_equal "$(yq -r 'select(.kind == "Deployment") | .metadata.name' "$default_render")" \
     "trussium" "default deployment name"
@@ -116,6 +120,10 @@ assert_equal "$(yq -r 'select(.kind == "ConfigMap") | .data.TRUSSIUM_OBSERVABILI
     "true" "metrics enabled"
 assert_equal "$(yq -r 'select(.kind == "ConfigMap") | .data.TRUSSIUM_OBSERVABILITY__TRACING_ENABLED' "$default_render")" \
     "false" "tracing disabled by default"
+assert_equal "$(yq -r 'select(.kind == "ConfigMap") | .data.TRUSSIUM_PROVIDER__BASE_URL' "$default_render")" \
+    "null" "model serving endpoint disabled by default"
+assert_equal "$(yq -r 'select(.kind == "ConfigMap") | .data.TRUSSIUM_PROVIDER__BASE_URL' "$model_serving_render")" \
+    "http://vllm.inference.svc:8000/v1" "external model serving endpoint"
 
 assert_equal "$(yq -r 'select(.kind == "Deployment") | .spec.replicas' "$custom_render")" \
     "3" "custom replica count"
@@ -186,6 +194,12 @@ assert_contains "Additional property" "$error_output" "unknown runtime error"
 expect_template_failure "invalid capability deadline" \
     --set runtime.capabilityAvailabilityTimeoutSeconds=0
 assert_contains "capabilityAvailabilityTimeoutSeconds" "$error_output" "capability deadline error"
+expect_template_failure "enabled model serving requires a valid endpoint" \
+    --set modelServing.enabled=true
+assert_contains "endpoint" "$error_output" "model serving endpoint error"
+expect_template_failure "enabled model serving rejects a non-URL endpoint" \
+    --set modelServing.enabled=true --set-string modelServing.endpoint=not-a-url
+assert_contains "endpoint" "$error_output" "invalid model serving endpoint error"
 expect_template_failure "invalid readiness timeout" --set readiness.dependencyTimeoutSeconds=0
 assert_contains "dependencyTimeoutSeconds" "$error_output" "readiness timeout error"
 expect_template_failure "invalid tracing endpoint" \

@@ -120,12 +120,15 @@ helm install trussium charts/trussium \
 
 ## Self-hosted model serving
 
-The chart configures Trussium to call a model-serving endpoint; it does not
-create model-server workloads or allocate accelerators. Set
-`modelServing.enabled=true` and `modelServing.endpoint` for an external endpoint.
+The chart can configure Trussium to call an external model-serving endpoint; it
+does not create model-server workloads or allocate accelerators. Set
+`modelServing.enabled=true` and `modelServing.endpoint` to a non-empty `http://`
+or `https://` base URL, such as `http://vllm.inference.svc:8000/v1`. When this
+integration is disabled (the default), the chart does not set the provider URL.
 For secret-managed configuration, put `TRUSSIUM_PROVIDER__BASE_URL` in the
-existing `providerSecret`; it takes precedence over the chart value. Existing
-provider configuration remains available when this integration is disabled.
+existing `providerSecret`; Kubernetes applies that value after the ConfigMap
+environment source, so the Secret takes precedence. Existing provider
+configuration remains available when this integration is disabled.
 
 Use KServe or another serving controller to own model workloads and accelerator
 placement, and an inference gateway for ready-endpoint routing and optional CPU
