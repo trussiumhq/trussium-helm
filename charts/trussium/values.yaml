@@ -105,6 +105,13 @@ providerSecret:
   name: trussium-provider
   optional: true
 
+# Provider endpoint remains the stable boundary. Serving controllers such as
+# KServe and inference gateways own model workloads, accelerator claims,
+# placement, readiness, and endpoint routing.
+modelServing:
+  enabled: false
+  endpoint: ""
+
 ingress:
   enabled: false
   className: ""

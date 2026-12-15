@@ -216,6 +216,31 @@
         }
       }
     },
+    "modelServing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "endpoint"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "endpoint": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"enabled": {"const": true}},
+            "required": ["enabled"]
+          },
+          "then": {
+            "properties": {
+              "endpoint": {
+                "minLength": 1,
+                "pattern": "^https?://\\S+$"
+              }
+            }
+          }
+        }
+      ]
+    },
     "providerSecret": {
       "type": "object",
       "additionalProperties": false,

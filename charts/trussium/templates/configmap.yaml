@@ -5,6 +5,9 @@ metadata:
   labels:
     {{- include "trussium.labels" . | nindent 4 }}
 data:
+  {{- if and .Values.modelServing.enabled .Values.modelServing.endpoint }}
+  TRUSSIUM_PROVIDER__BASE_URL: {{ .Values.modelServing.endpoint | quote }}
+  {{- end }}
   TRUSSIUM_ENVIRONMENT: {{ .Values.runtime.environment | quote }}
   TRUSSIUM_RUNTIME__HOST: {{ .Values.runtime.host | quote }}
   TRUSSIUM_RUNTIME__PORT: {{ .Values.runtime.port | quote }}
