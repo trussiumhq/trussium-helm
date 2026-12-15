@@ -216,6 +216,15 @@
         }
       }
     },
+    "modelServing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "endpoint"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "endpoint": {"type": "string"}
+      }
+    },
     "providerSecret": {
       "type": "object",
       "additionalProperties": false,
