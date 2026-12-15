@@ -2,6 +2,31 @@
 
 <!-- version list -->
 
+## v1.5.0 (2026-12-15)
+
+### Documentation
+
+- Clarify optional accelerator serving requirements
+  ([#105](https://github.com/trussiumhq/trussium-helm/pull/105),
+  [`23e8ef5`](https://github.com/trussiumhq/trussium-helm/commit/23e8ef5963d28e4277ca10b4d62a17f746966845))
+
+- Clarify self-hosted serving integration boundary
+  ([#105](https://github.com/trussiumhq/trussium-helm/pull/105),
+  [`23e8ef5`](https://github.com/trussiumhq/trussium-helm/commit/23e8ef5963d28e4277ca10b4d62a17f746966845))
+
+### Features
+
+- **chart**: Configure external model serving endpoint
+  ([#105](https://github.com/trussiumhq/trussium-helm/pull/105),
+  [`23e8ef5`](https://github.com/trussiumhq/trussium-helm/commit/23e8ef5963d28e4277ca10b4d62a17f746966845))
+
+### Testing
+
+- **chart**: Validate external model serving endpoint
+  ([#105](https://github.com/trussiumhq/trussium-helm/pull/105),
+  [`23e8ef5`](https://github.com/trussiumhq/trussium-helm/commit/23e8ef5963d28e4277ca10b4d62a17f746966845))
+
+
 ## v1.4.0 (2026-12-02)
 
 ### Features
