@@ -130,6 +130,14 @@ existing `providerSecret`; Kubernetes applies that value after the ConfigMap
 environment source, so the Secret takes precedence. Existing provider
 configuration remains available when this integration is disabled.
 
+This setting only supplies the provider base URL. Configure the provider type,
+model name, and any required credentials in `providerSecret` (or the Runtime's
+other supported configuration source). The endpoint must implement the API
+expected by that provider adapter. For deployments that need the Operator to
+create and schedule model-server workloads, use the separate
+[Trussium Operator](https://github.com/trussiumhq/trussium-operator) and its
+[accelerator serving guide](https://docs.trussiumhq.com/operator/accelerator-serving/).
+
 Use KServe or another serving controller to own model workloads and accelerator
 placement, and an inference gateway for ready-endpoint routing and optional CPU
 fallback. DRA is stable starting with Kubernetes 1.35 and requires compatible
