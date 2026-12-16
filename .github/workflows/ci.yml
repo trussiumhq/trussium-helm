@@ -43,11 +43,19 @@ jobs:
       - name: Checkout chart repository
         uses: actions/checkout@v7
 
+      - name: Read runtime version from chart metadata
+        id: chart
+        shell: bash
+        run: |
+          runtime_version="$(awk -F '"' '/^appVersion:/ { print $2 }' charts/trussium/Chart.yaml)"
+          test -n "$runtime_version"
+          echo "runtime_ref=v${runtime_version}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout compatible Trussium runtime
         uses: actions/checkout@v7
         with:
           repository: trussiumhq/trussium
-          ref: v0.41.0
+          ref: ${{ steps.chart.outputs.runtime_ref }}
           path: runtime
 
       - name: Install Helm
