@@ -139,6 +139,8 @@ assert_equal "$(yq -r 'select(.kind == "ConfigMap") | .data.TRUSSIUM_OBSERVABILI
     "true" "custom tracing enablement"
 assert_equal "$(yq -r 'select(.kind == "ServiceMonitor") | .metadata.namespace' "$service_monitor_render")" \
     "monitoring" "ServiceMonitor namespace"
+assert_equal "$(yq -r 'select(.kind == "ServiceMonitor") | .spec.namespaceSelector.matchNames[0]' "$service_monitor_render")" \
+    "trussium-monitoring" "ServiceMonitor target namespace"
 assert_equal "$(yq -r 'select(.kind == "ServiceMonitor") | .spec.selector.matchLabels["app.kubernetes.io/instance"]' "$service_monitor_render")" \
     "trussium" "ServiceMonitor instance selector"
 assert_equal "$(yq -r 'select(.kind == "ServiceMonitor") | .spec.endpoints[0].port' "$service_monitor_render")" \

@@ -45,7 +45,7 @@ default compatible runtime image.
 | `readiness.requiredModel` | `""` | Exact model to require; empty lists provider models. |
 | `observability.metrics.enabled` | `true` | Expose runtime metrics at `/metrics`. |
 | `observability.serviceMonitor.enabled` | `false` | Optionally create a Prometheus Operator ServiceMonitor. |
-| `observability.serviceMonitor.namespace` | `""` | Optional ServiceMonitor namespace. |
+| `observability.serviceMonitor.namespace` | `""` | Optional ServiceMonitor namespace. Target discovery remains scoped to the chart release namespace. |
 | `observability.serviceMonitor.labels` | `{}` | Labels for the Prometheus selector. |
 | `observability.serviceMonitor.annotations` | `{}` | ServiceMonitor annotations. |
 | `observability.serviceMonitor.interval` | `30s` | Prometheus scrape interval. |
