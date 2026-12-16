@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v1.5.1 (2026-12-16)
+
+### Bug Fixes
+
+- Improve chart Kubernetes portability
+  ([#107](https://github.com/trussiumhq/trussium-helm/pull/107),
+  [`2980921`](https://github.com/trussiumhq/trussium-helm/commit/29809213548ec4f8193b92e40e59e989d86234eb))
+
+### Testing
+
+- Align HPA smoke check with resource metric
+  ([#107](https://github.com/trussiumhq/trussium-helm/pull/107),
+  [`2980921`](https://github.com/trussiumhq/trussium-helm/commit/29809213548ec4f8193b92e40e59e989d86234eb))
+
+
 ## v1.5.0 (2026-12-15)
 
 ### Documentation
