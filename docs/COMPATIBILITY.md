@@ -8,9 +8,12 @@ records its default runtime target in `charts/trussium/Chart.yaml` under
 
 | Chart release | Default runtime image | Kubernetes |
 | --- | --- | --- |
-| `1.3.x` | `1.27.x` | `>=1.25` |
+| `1.5.x` | `1.27.0` | `>=1.25` |
+| `1.4.x` | `1.27.0` | `>=1.25` |
+| `1.3.x` | `1.27.0` | `>=1.25` |
 | `1.2.x` | `1.22.x` | `>=1.25` |
-| `1.0.x` | `1.17.x` | `>=1.25` |
+| `1.1.x` | `1.17.0` | `>=1.25` |
+| `1.0.x` | `1.0.0` | `>=1.25` |
 | `0.5.x` | `0.41.x` | `>=1.25` |
 | `0.4.9` | `0.40.x` | `>=1.25` |
 | `0.4.8` | `0.39.x` | `>=1.25` |
@@ -25,6 +28,15 @@ records its default runtime target in `charts/trussium/Chart.yaml` under
 
 The current release is the first row. Historical rows preserve the documented
 compatibility targets for existing installations.
+
+The `1.5.x` candidate is lifecycle-tested in CI against the runtime version
+declared by `Chart.yaml` (`appVersion`). The chart's Kind smoke test builds that
+runtime revision and exercises install, readiness, metrics endpoint, HPA,
+upgrade, and rollback. CI also renders and validates Kubernetes 1.25, 1.29,
+and 1.31 APIs. These checks validate chart/runtime behavior on Kind; they do
+not validate a physical GPU/TPU, a vendor device plugin, DRA allocation, or
+inference quality. See the [operator accelerator serving guide](https://docs.trussiumhq.com/operator/accelerator-serving/)
+for hardware-specific setup and evidence requirements.
 
 ## Policy
 
