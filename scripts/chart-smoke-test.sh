@@ -137,7 +137,7 @@ assert_equal "$(kubectl --context "$context" --namespace "$namespace" \
     "10" "maximum replicas"
 assert_equal "$(kubectl --context "$context" --namespace "$namespace" \
     get horizontalpodautoscaler trussium \
-    -o jsonpath='{.spec.metrics[0].containerResource.target.averageUtilization}')" \
+    -o jsonpath='{.spec.metrics[0].resource.target.averageUtilization}')" \
     "70" "target CPU utilization"
 assert_equal "$scaling_active" "True" "active horizontal scaling"
 assert_equal "$(kubectl --context "$context" --namespace "$namespace" get deployment trussium \
