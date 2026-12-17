@@ -218,5 +218,53 @@ assert_not_contains "trussium-mcp-sandbox" "$default_render" "mcpSandbox disable
 helm template trussium "$chart" --set mcpSandbox.enabled=true --set mcpSandbox.screenshotMaxDim=1024 >"$custom_render"
 assert_contains "trussium-mcp-sandbox" "$custom_render" "mcpSandbox Deployment/Service/NetworkPolicy rendered"
 assert_contains "SCREENSHOT_MAX_DIM" "$custom_render" "mcpSandbox screenshotMaxDim env rendered"
+assert_not_contains "SANDBOX_APPROVAL_STATE_PATH" "$custom_render" "approval persistence disabled by default"
+assert_not_contains "kind: PersistentVolumeClaim" "$custom_render" "approval state PVC disabled by default"
+
+helm template trussium "$chart" --set mcpSandbox.enabled=true \
+    --set mcpSandbox.approvalState.persistence.enabled=true \
+    --set mcpSandbox.approvalState.secretRef.name=node-approval \
+    --set mcpSandbox.approvalState.secretRef.key=secret >"$custom_render"
+assert_equal "$(yq -r 'select(.kind == "PersistentVolumeClaim") | .metadata.name' "$custom_render")" \
+    "trussium-mcp-sandbox-approval-state" "approval state PVC name"
+assert_equal "$(yq -r 'select(.kind == "PersistentVolumeClaim") | .spec.accessModes[0]' "$custom_render")" \
+    "ReadWriteOnce" "approval state PVC access mode"
+assert_equal "$(yq -r 'select(.kind == "PersistentVolumeClaim") | .spec.resources.requests.storage' "$custom_render")" \
+    "1Gi" "approval state PVC size"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.strategy.type' "$custom_render")" \
+    "Recreate" "approval state deployment rollout strategy"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_APPROVAL_STATE_PATH").value' "$custom_render")" \
+    "/var/lib/trussium-mcp-sandbox/approval-nonces.sqlite3" "approval state path"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_FLEET_APPROVAL_SECRET").valueFrom.secretKeyRef.name' "$custom_render")" \
+    "node-approval" "approval authentication secret reference"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.template.spec.volumes[] | select(.name == "approval-state").persistentVolumeClaim.claimName' "$custom_render")" \
+    "trussium-mcp-sandbox-approval-state" "approval state PVC mount"
+expect_template_failure "approval persistence requires one sandbox replica" \
+    --set mcpSandbox.enabled=true --set mcpSandbox.replicaCount=2 \
+    --set mcpSandbox.approvalState.persistence.enabled=true \
+    --set mcpSandbox.approvalState.secretRef.name=node-approval \
+    --set mcpSandbox.approvalState.secretRef.key=secret
+assert_contains "requires mcpSandbox.replicaCount=1" "$error_output" "single-writer ledger replica guard"
+
+expect_template_failure "approval persistence requires its node secret" \
+    --set mcpSandbox.enabled=true --set mcpSandbox.approvalState.persistence.enabled=true
+assert_contains "secretRef.name and key are required" "$error_output" "approval secret guard"
+
+expect_template_failure "approval persistence rejects multi-writer storage" \
+    --set mcpSandbox.enabled=true \
+    --set mcpSandbox.approvalState.persistence.enabled=true \
+    --set mcpSandbox.approvalState.secretRef.name=node-approval \
+    --set mcpSandbox.approvalState.secretRef.key=secret \
+    --set mcpSandbox.approvalState.persistence.accessModes[0]=ReadWriteMany
+assert_contains "accessModes" "$error_output" "single-writer access mode schema guard"
+
+helm template trussium "$chart" --set mcpSandbox.enabled=true \
+    --set mcpSandbox.approvalState.persistence.enabled=true \
+    --set mcpSandbox.approvalState.secretRef.name=node-approval \
+    --set mcpSandbox.approvalState.secretRef.key=secret \
+    --set-string mcpSandbox.approvalState.persistence.existingClaim=approval-state-claim >"$custom_render"
+assert_not_contains "kind: PersistentVolumeClaim" "$custom_render" "existing approval state claim suppresses PVC creation"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.template.spec.volumes[] | select(.name == "approval-state").persistentVolumeClaim.claimName' "$custom_render")" \
+    "approval-state-claim" "existing approval state claim mounted"
 
 echo "Helm chart contract tests passed"
