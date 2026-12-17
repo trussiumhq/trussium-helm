@@ -1,0 +1,21 @@
+{{- if and .Values.mcpSandbox.enabled .Values.mcpSandbox.approvalState.persistence.enabled (not .Values.mcpSandbox.approvalState.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "trussium.mcpSandbox.fullname" . }}-approval-state
+  labels:
+    {{- include "trussium.mcpSandbox.labels" . | nindent 4 }}
+  annotations:
+    # Approval nonce history must survive chart removal. Delete this claim only
+    # after any outstanding short-lived permits have expired.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    {{- toYaml .Values.mcpSandbox.approvalState.persistence.accessModes | nindent 4 }}
+  resources:
+    requests:
+      storage: {{ .Values.mcpSandbox.approvalState.persistence.size | quote }}
+  {{- with .Values.mcpSandbox.approvalState.persistence.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+{{- end }}
