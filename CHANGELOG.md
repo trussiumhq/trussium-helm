@@ -2,6 +2,20 @@
 
 <!-- version list -->
 
+## v1.6.0 (2026-12-17)
+
+### Documentation
+
+- Clarify chart runtime compatibility ([#109](https://github.com/trussiumhq/trussium-helm/pull/109),
+  [`53382a4`](https://github.com/trussiumhq/trussium-helm/commit/53382a4ab8f0d8ef6f5134f334c4a332c34975c3))
+
+### Features
+
+- Persist sandbox fleet approval state
+  ([#111](https://github.com/trussiumhq/trussium-helm/pull/111),
+  [`44c0f27`](https://github.com/trussiumhq/trussium-helm/commit/44c0f27cfa446cd5fb098cc4e7780118a6c8690e))
+
+
 ## v1.5.1 (2026-12-16)
 
 ### Bug Fixes

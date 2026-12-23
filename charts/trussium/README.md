@@ -448,3 +448,52 @@ Other values:
 - `mcpSandbox.screenshotMaxDim`: optional screenshot downscaling cap.
 - `mcpSandbox.networkPolicy.enabled`: restricts ingress and blocks private
   and metadata egress CIDRs by default.
+
+### Durable approval replay state
+
+`mcpSandbox.approvalState.persistence.enabled` is an opt-in deployment setting
+for Sandbox images that implement durable approval nonce storage through
+`SANDBOX_APPROVAL_STATE_PATH`. It mounts a PVC at
+`/var/lib/trussium-mcp-sandbox` and points the Sandbox ledger at
+`approval-nonces.sqlite3`. It is disabled by default and requires
+`mcpSandbox.replicaCount=1`; the chart uses a `Recreate` rollout while the
+single-writer SQLite database is mounted. Do not share this SQLite file between
+replicas.
+
+The chart's default Sandbox image (`v0.1.1`) does not yet include this feature.
+Set `mcpSandbox.image.tag` to a compatible Sandbox release before enabling
+persistence. This option provides durable approval replay protection only; it
+does not implement Harness node enrollment, remote credential revocation, or
+fleet discovery.
+
+By default the chart creates a 1Gi `ReadWriteOnce` PVC, using the cluster's
+default StorageClass. Configure `storageClassName` and `size`, or set
+`existingClaim` to use a pre-created claim. SQLite requires single-writer
+storage, so the chart only permits `ReadWriteOnce`. Configure
+`approvalState.secretRef.name` and `.key` to a Secret containing a unique
+`SANDBOX_FLEET_APPROVAL_SECRET` for this node. The secret value is injected
+using `secretKeyRef` and is never stored in Helm values. The generated PVC is kept if
+the Helm release is uninstalled so approval nonce history is not silently
+deleted; clean it up manually only after outstanding short-lived permits have
+expired. Backups restored to an earlier point can reintroduce permit replay
+risk, so preserve the ledger's latest state.
+
+Example:
+
+```yaml
+mcpSandbox:
+  enabled: true
+  replicaCount: 1
+  image:
+    tag: <sandbox-version-with-durable-approval-state>
+  approvalState:
+    secretRef:
+      name: node-approval
+      key: secret
+    persistence:
+      enabled: true
+      storageClassName: fast-ssd
+      accessModes:
+        - ReadWriteOnce
+      size: 2Gi
+```

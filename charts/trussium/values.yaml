@@ -215,6 +215,20 @@ mcpSandbox:
     certificateKey: tls.crt
     privateKeyKey: tls.key
     mountPath: /var/run/trussium/mcp-sandbox-tls
+  approvalState:
+    # Required when persistence is enabled. Use a distinct secret per node.
+    secretRef:
+      name: ""
+      key: ""
+    persistence:
+      enabled: false
+      # Use an existing claim or allow the chart to create one. SQLite state is
+      # single-writer; this option requires exactly one Sandbox replica.
+      existingClaim: ""
+      storageClassName: ""
+      accessModes:
+        - ReadWriteOnce
+      size: 1Gi
   resources:
     requests:
       cpu: 250m
