@@ -1,0 +1,19 @@
+mcpSandbox:
+  enabled: true
+  nodeId: worker-ci.trussium-system
+  allowedTools: get_workspace_info,read_file,search_files
+  secretName: worker-ci-credentials
+  secretKey: bearer-token
+  approvalSecretName: worker-ci-credentials
+  approvalSecretKey: approval-secret
+  tls:
+    secretName: worker-ci-tls
+  networkPolicy:
+    enabled: true
+    additionalIngressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: trussium-control
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: trussium-agent-harness

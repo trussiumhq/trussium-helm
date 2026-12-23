@@ -7,16 +7,18 @@ chart="$repository_root/charts/trussium"
 custom_values="$repository_root/tests/fixtures/custom-values.yaml"
 network_policy_values="$repository_root/tests/fixtures/network-policy-values.yaml"
 ingress_values="$repository_root/tests/fixtures/ingress-values.yaml"
+mcp_sandbox_values="$repository_root/tests/fixtures/mcp-sandbox-values.yaml"
 default_render="$(mktemp)"
 custom_render="$(mktemp)"
 service_monitor_render="$(mktemp)"
 network_policy_render="$(mktemp)"
 ingress_render="$(mktemp)"
 model_serving_render="$(mktemp)"
+mcp_sandbox_render="$(mktemp)"
 error_output="$(mktemp)"
 
 cleanup() {
-    rm -f "$default_render" "$custom_render" "$service_monitor_render" "$network_policy_render" "$ingress_render" "$model_serving_render" "$error_output"
+    rm -f "$default_render" "$custom_render" "$service_monitor_render" "$network_policy_render" "$ingress_render" "$model_serving_render" "$mcp_sandbox_render" "$error_output"
 }
 trap cleanup EXIT INT TERM
 
@@ -81,6 +83,9 @@ helm template trussium "$chart" --namespace trussium-ingress \
 helm template trussium "$chart" --namespace trussium-serving \
     --set modelServing.enabled=true \
     --set-string modelServing.endpoint=http://vllm.inference.svc:8000/v1 >"$model_serving_render"
+helm lint --strict "$chart" --values "$mcp_sandbox_values"
+helm template trussium "$chart" --namespace trussium-system \
+    --values "$mcp_sandbox_values" >"$mcp_sandbox_render"
 
 assert_equal "$(yq -r 'select(.kind == "Deployment") | .metadata.name' "$default_render")" \
     "trussium" "default deployment name"
@@ -218,5 +223,38 @@ assert_not_contains "trussium-mcp-sandbox" "$default_render" "mcpSandbox disable
 helm template trussium "$chart" --set mcpSandbox.enabled=true --set mcpSandbox.screenshotMaxDim=1024 >"$custom_render"
 assert_contains "trussium-mcp-sandbox" "$custom_render" "mcpSandbox Deployment/Service/NetworkPolicy rendered"
 assert_contains "SCREENSHOT_MAX_DIM" "$custom_render" "mcpSandbox screenshotMaxDim env rendered"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_NODE_ID") | .value][0]' "$custom_render")" \
+    "trussium-mcp-sandbox.default" "stable generated Sandbox node ID"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.replicas' "$mcp_sandbox_render")" \
+    "1" "single-identity MCP Sandbox replica"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_NODE_ID") | .value][0]' "$mcp_sandbox_render")" \
+    "worker-ci.trussium-system" "stable MCP Sandbox node ID"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_ALLOWED_TOOLS") | .value][0]' "$mcp_sandbox_render")" \
+    "get_workspace_info,read_file,search_files" "restricted Sandbox tool default"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_MDNS_ENABLED") | .value][0]' "$mcp_sandbox_render")" \
+    "false" "Kubernetes uses Service DNS instead of mDNS"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_FLEET_APPROVAL_SECRET") | .valueFrom.secretKeyRef.key][0]' "$mcp_sandbox_render")" \
+    "approval-secret" "approval secret is referenced, not rendered"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].env[] | select(.name == "SANDBOX_TLS_KEYFILE") | .value][0]' "$mcp_sandbox_render")" \
+    "/var/run/trussium/mcp-sandbox-tls/tls.key" "TLS key path"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | .spec.template.spec.containers[0].readinessProbe.httpGet.scheme' "$mcp_sandbox_render")" \
+    "HTTPS" "TLS readiness probe"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.volumes[] | select(.name == "tls") | .secret.secretName][0]' "$mcp_sandbox_render")" \
+    "worker-ci-tls" "TLS certificate Secret mount"
+assert_equal "$(yq -r 'select(.kind == "Deployment" and .metadata.name == "trussium-mcp-sandbox") | [.spec.template.spec.containers[0].volumeMounts[] | select(.name == "tls") | .readOnly][0]' "$mcp_sandbox_render")" \
+    "true" "TLS private key mount is read-only"
+assert_equal "$(yq -r 'select(.kind == "Service" and .metadata.name == "trussium-mcp-sandbox") | .spec.type' "$mcp_sandbox_render")" \
+    "ClusterIP" "Sandbox stays cluster-internal"
+assert_equal "$(yq -r 'select(.kind == "Service" and .metadata.name == "trussium-mcp-sandbox") | .spec.ports[0].targetPort' "$mcp_sandbox_render")" \
+    "https" "TLS service target"
+assert_equal "$(yq -r 'select(.kind == "NetworkPolicy" and .metadata.name == "trussium-mcp-sandbox") | [.spec.ingress[0].from[] | select(.namespaceSelector.matchLabels["kubernetes.io/metadata.name"] == "trussium-control") | .podSelector.matchLabels["app.kubernetes.io/name"]][0]' "$mcp_sandbox_render")" \
+    "trussium-agent-harness" "explicit cross-namespace Harness ingress"
+assert_not_contains "node-token-value" "$mcp_sandbox_render" "bearer secret value is not rendered"
+assert_not_contains "approval-secret-value" "$mcp_sandbox_render" "approval secret value is not rendered"
+
+expect_template_failure "Sandbox replica identity schema" --set mcpSandbox.enabled=true --set mcpSandbox.replicaCount=2
+assert_contains "replicaCount" "$error_output" "Sandbox replica identity error"
+expect_template_failure "Sandbox service remains ClusterIP" --set mcpSandbox.service.type=NodePort
+assert_contains "ClusterIP" "$error_output" "Sandbox service type error"
 
 echo "Helm chart contract tests passed"
