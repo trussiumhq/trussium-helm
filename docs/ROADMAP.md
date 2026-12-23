@@ -162,3 +162,18 @@ contract, safety, and validation requirements.
 This chart will not install `trussium-operator`. An operator has a distinct
 control-plane responsibility, lifecycle, RBAC surface, and release cadence and
 will be packaged independently.
+
+## Milestone 4 — MCP Sandbox worker
+
+**Status:** In progress
+
+- Package the worker as an optional in-cluster Service with stable Kubernetes
+  DNS and TLS Secret references.
+- Keep mDNS disabled in pods and retain organization ownership of certificate
+  issuance and Harness CA trust.
+- Restrict ingress through explicit NetworkPolicy values and retain the
+  read-only worker tool allowlist by default.
+- Validate chart rendering, supported Kubernetes versions, Kind readiness,
+  and the Harness integration before marking this milestone complete.
+- Use Helm image changes for Kubernetes worker updates; workstation pairing
+  and LAN relay updates remain separate.

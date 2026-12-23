@@ -1,4 +1,5 @@
 {{- if .Values.mcpSandbox.enabled }}
+{{- $nodeId := default (printf "%s.%s" (include "trussium.mcpSandbox.fullname" .) .Release.Namespace) .Values.mcpSandbox.nodeId }}
 {{- if and .Values.mcpSandbox.approvalState.persistence.enabled (ne (int .Values.mcpSandbox.replicaCount) 1) }}
 {{- fail "mcpSandbox.approvalState.persistence.enabled requires mcpSandbox.replicaCount=1; the SQLite approval ledger is single-writer" }}
 {{- end }}
@@ -47,10 +48,12 @@ spec:
               drop:
                 - ALL
           ports:
-            - name: http
+            - name: https
               containerPort: 8080
               protocol: TCP
           env:
+            - name: SANDBOX_NODE_ID
+              value: {{ $nodeId | quote }}
             - name: WORKSPACE_ROOT
               value: {{ .Values.mcpSandbox.workspaceRoot | quote }}
             - name: MCP_SANDBOX_TOKEN
@@ -58,12 +61,27 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.mcpSandbox.secretName | quote }}
                   key: {{ .Values.mcpSandbox.secretKey | quote }}
-            {{- if .Values.mcpSandbox.approvalState.persistence.enabled }}
+            - name: SANDBOX_NODE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mcpSandbox.secretName | quote }}
+                  key: {{ .Values.mcpSandbox.secretKey | quote }}
             - name: SANDBOX_FLEET_APPROVAL_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.mcpSandbox.approvalState.secretRef.name | quote }}
-                  key: {{ .Values.mcpSandbox.approvalState.secretRef.key | quote }}
+                  name: {{ ternary .Values.mcpSandbox.approvalState.secretRef.name .Values.mcpSandbox.approvalSecretName .Values.mcpSandbox.approvalState.persistence.enabled | quote }}
+                  key: {{ ternary .Values.mcpSandbox.approvalState.secretRef.key .Values.mcpSandbox.approvalSecretKey .Values.mcpSandbox.approvalState.persistence.enabled | quote }}
+            - name: SANDBOX_NODE_POLICY
+              value: ask-first
+            - name: SANDBOX_ALLOWED_TOOLS
+              value: {{ .Values.mcpSandbox.allowedTools | quote }}
+            - name: SANDBOX_MDNS_ENABLED
+              value: "false"
+            - name: SANDBOX_TLS_CERTFILE
+              value: {{ printf "%s/tls.crt" .Values.mcpSandbox.tls.mountPath | quote }}
+            - name: SANDBOX_TLS_KEYFILE
+              value: {{ printf "%s/tls.key" .Values.mcpSandbox.tls.mountPath | quote }}
+            {{- if .Values.mcpSandbox.approvalState.persistence.enabled }}
             - name: SANDBOX_APPROVAL_STATE_PATH
               value: /var/lib/trussium-mcp-sandbox/approval-nonces.sqlite3
             {{- end }}
@@ -74,14 +92,16 @@ spec:
           livenessProbe:
             httpGet:
               path: /health/live
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 3
           readinessProbe:
             httpGet:
               path: /health/live
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 5
             timeoutSeconds: 2
             failureThreshold: 3
@@ -90,6 +110,9 @@ spec:
           volumeMounts:
             - name: workspace
               mountPath: {{ .Values.mcpSandbox.workspaceRoot | quote }}
+            - name: tls
+              mountPath: {{ .Values.mcpSandbox.tls.mountPath | quote }}
+              readOnly: true
             {{- if .Values.mcpSandbox.approvalState.persistence.enabled }}
             - name: approval-state
               mountPath: /var/lib/trussium-mcp-sandbox
@@ -97,6 +120,15 @@ spec:
       volumes:
         - name: workspace
           emptyDir: {}
+        - name: tls
+          secret:
+            secretName: {{ .Values.mcpSandbox.tls.secretName | quote }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.mcpSandbox.tls.certificateKey | quote }}
+                path: tls.crt
+              - key: {{ .Values.mcpSandbox.tls.privateKeyKey | quote }}
+                path: tls.key
         {{- if .Values.mcpSandbox.approvalState.persistence.enabled }}
         - name: approval-state
           persistentVolumeClaim:

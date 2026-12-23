@@ -191,6 +191,10 @@ priorityClassName: ""
 mcpSandbox:
   enabled: false
   replicaCount: 1
+  # Override to preserve identity across release renames. The default is a
+  # stable release-and-namespace-qualified ID for this one-replica worker.
+  nodeId: ""
+  allowedTools: get_workspace_info,read_file,search_files
   image:
     repository: ghcr.io/trussiumhq/trussium-mcp-sandbox
     pullPolicy: IfNotPresent
@@ -200,8 +204,17 @@ mcpSandbox:
     port: 8080
   workspaceRoot: /workspace
   screenshotMaxDim: ""
+  # One pre-created Secret can hold both keys. Keep these distinct from the
+  # Trussium runtime's provider credentials.
   secretName: trussium-mcp-sandbox
-  secretKey: token
+  secretKey: node-token
+  approvalSecretName: trussium-mcp-sandbox
+  approvalSecretKey: fleet-approval-secret
+  tls:
+    secretName: trussium-mcp-sandbox-tls
+    certificateKey: tls.crt
+    privateKeyKey: tls.key
+    mountPath: /var/run/trussium/mcp-sandbox-tls
   approvalState:
     # Required when persistence is enabled. Use a distinct secret per node.
     secretRef:
@@ -225,3 +238,6 @@ mcpSandbox:
       memory: 1536Mi
   networkPolicy:
     enabled: true
+    # Additional, narrowly-scoped Harness sources. Each item is a standard
+    # NetworkPolicyPeer (for example namespaceSelector + podSelector or ipBlock).
+    additionalIngressFrom: []

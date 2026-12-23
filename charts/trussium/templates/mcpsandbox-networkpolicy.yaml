@@ -17,6 +17,9 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "trussium.selectorLabels" . | nindent 14 }}
+        {{- with .Values.mcpSandbox.networkPolicy.additionalIngressFrom }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       ports:
         - protocol: TCP
           port: 8080

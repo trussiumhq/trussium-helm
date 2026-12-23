@@ -385,14 +385,69 @@ for the complete contract and runbooks.
 
 ## Optional MCP Sandbox
 
-Set `mcpSandbox.enabled=true` to deploy `trussium-mcp-sandbox` (`Deployment`,
-`ClusterIP` `Service` on port `8080`, and `NetworkPolicy` allowing ingress only
-from Trussium runtime pods) alongside the runtime:
+Set `mcpSandbox.enabled=true` to deploy one TLS-enabled MCP Sandbox worker
+(`Deployment`, stable `ClusterIP` `Service` on port `8080`, and `NetworkPolicy`)
+alongside the runtime. This is an optional worker, not a Harness deployment.
+The Harness remains the control plane and must either run in the cluster or
+have an authorized private network route to the Service. The Service endpoint
+is Kubernetes DNS, not mDNS; for release `trussium` in namespace
+`trussium-system`, use:
 
-- `mcpSandbox.image`: `ghcr.io/trussiumhq/trussium-mcp-sandbox:v0.1.1`
-- `mcpSandbox.secretName` / `mcpSandbox.secretKey`: pre-created Secret providing `MCP_SANDBOX_TOKEN` (default `trussium-mcp-sandbox` / `token`).
-- `mcpSandbox.screenshotMaxDim`: optional `SCREENSHOT_MAX_DIM` cap for downscaling high-DPI screenshots.
-- `mcpSandbox.networkPolicy.enabled`: restricts ingress to runtime pods and blocks private/metadata egress CIDRs (default `true`).
+```text
+https://trussium-mcp-sandbox.trussium-system.svc.cluster.local:8080/v1/mcp
+```
+
+Create the credentials and TLS Secrets before enabling the worker. Keep secret
+values out of Helm values, shell history, and source control. A secret manager
+is recommended; Kubernetes Secrets should be protected by the cluster's
+encryption-at-rest and RBAC configuration.
+
+```bash
+kubectl -n trussium-system create secret generic trussium-mcp-sandbox \
+  --from-file=node-token=/secure/path/node-token \
+  --from-file=fleet-approval-secret=/secure/path/fleet-approval-secret
+kubectl -n trussium-system create secret tls trussium-mcp-sandbox-tls \
+  --cert=/secure/path/worker.crt --key=/secure/path/worker.key
+```
+
+Use a unique random bearer token and a separate approval secret with at least
+32 random bytes for each Sandbox worker. Configure the corresponding node ID,
+token, approval secret, and Service endpoint in the Harness Fleet registration.
+By default, the stable node ID is the chart release name plus namespace; set
+`mcpSandbox.nodeId` explicitly if you need an identity that survives a release
+rename. The worker has one replica because replicas sharing one node ID and
+credentials would appear as one ambiguous fleet node.
+
+The TLS certificate must chain to a CA trusted by the Harness and include the
+Service DNS name in its SAN. If the Harness uses a private route through a
+TLS-passthrough gateway, include that stable private endpoint name in the
+certificate SAN too. The chart mounts the TLS Secret read-only and configures
+the worker to serve HTTPS directly. It does not create certificates or a
+Harness-side trust bundle.
+
+The default tool allowlist is read-only:
+`get_workspace_info,read_file,search_files`. Add only the tools intended for
+this worker with `mcpSandbox.allowedTools`; mutating tools still require the
+Harness approval flow. mDNS advertising is disabled in the pod because
+Kubernetes Service DNS is the stable discovery path. The default NetworkPolicy
+allows the in-chart Trussium runtime; add a narrow `additionalIngressFrom`
+peer for a Harness pod in another namespace, or an approved `ipBlock` for a
+privately routed external Harness. Do not make this worker publicly reachable.
+
+Other values:
+
+- `mcpSandbox.image`: defaults to `ghcr.io/trussiumhq/trussium-mcp-sandbox:v0.1.1`.
+- `mcpSandbox.secretName` / `secretKey`: Secret reference for both
+  `MCP_SANDBOX_TOKEN` and `SANDBOX_NODE_TOKEN` (defaults to
+  `trussium-mcp-sandbox` / `node-token`).
+- `mcpSandbox.approvalSecretName` / `approvalSecretKey`: distinct approval
+  credential reference (defaults to `trussium-mcp-sandbox` /
+  `fleet-approval-secret`).
+- `mcpSandbox.tls.secretName`: pre-created TLS Secret (default
+  `trussium-mcp-sandbox-tls`, keys `tls.crt` and `tls.key`).
+- `mcpSandbox.screenshotMaxDim`: optional screenshot downscaling cap.
+- `mcpSandbox.networkPolicy.enabled`: restricts ingress and blocks private
+  and metadata egress CIDRs by default.
 
 ### Durable approval replay state
 

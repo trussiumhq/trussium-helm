@@ -10,8 +10,8 @@ spec:
   selector:
     {{- include "trussium.mcpSandbox.selectorLabels" . | nindent 4 }}
   ports:
-    - name: http
+    - name: https
       port: {{ .Values.mcpSandbox.service.port }}
-      targetPort: http
+      targetPort: https
       protocol: TCP
 {{- end }}
