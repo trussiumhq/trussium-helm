@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v1.7.0 (2026-12-23)
+
+### Documentation
+
+- Record Kubernetes sandbox worker boundary
+  ([#113](https://github.com/trussiumhq/trussium-helm/pull/113),
+  [`3fb55fc`](https://github.com/trussiumhq/trussium-helm/commit/3fb55fc3cdad0fa540369198af495a7a93edfc6e))
+
+### Features
+
+- Add secure Kubernetes sandbox worker defaults
+  ([#113](https://github.com/trussiumhq/trussium-helm/pull/113),
+  [`3fb55fc`](https://github.com/trussiumhq/trussium-helm/commit/3fb55fc3cdad0fa540369198af495a7a93edfc6e))
+
+
 ## v1.6.0 (2026-12-17)
 
 ### Documentation
